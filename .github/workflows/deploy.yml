@@ -1,0 +1,40 @@
+# Nome da Automação
+name: Ciclo de Deploy Automático - GCP
+
+# Quando o deploy acontece? 
+on:
+  push:
+    branches: [ "main" ] # Sempre que houver atualização na branch principal
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest # Máquina virtual que executará o processo
+
+    steps:
+      - name: 1. Baixando o Código
+        uses: actions/checkout@v4
+
+      - name: 2. Autenticação no Google Cloud
+        uses: 'google-github-actions/auth@v2'
+        with:
+          # Simulação de uso de Segredos (Secrets) para Segurança
+          credentials_json: '${{ secrets.GCP_SA_KEY }}'
+
+      - name: 3. Construção da Imagem (Docker Build)
+        run: |
+          # Transforma o código em uma "imagem" pronta para rodar em qualquer lugar
+          docker build -t gcr.io/projeto-demonstracao/app-v1:latest .
+
+      - name: 4. Upload para o Registro da Nuvem (Push)
+        run: |
+          # Envia a imagem para o repositório privado do Google
+          docker push gcr.io/projeto-demonstracao/app-v1:latest
+
+      - name: 5. Deploy para o Cloud Run (Entrega Contínua)
+        run: |
+          # Comando que coloca a aplicação no ar de forma escalável
+          gcloud run deploy servico-demonstracao \
+            --image gcr.io/projeto-demonstracao/app-v1:latest \
+            --region us-central1 \
+            --platform managed \
+            --allow-unauthenticated
